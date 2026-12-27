@@ -9,10 +9,21 @@ from src.pagerequests import *
 
 def processingPage():
     userLogger()
-        
-    processGreeting()
-    processAttendance()
-    
+
+    st.markdown(
+        '<div style="text-align:center; margin-top:6vh;">'
+        '<div class="semora-brand" style="font-size:2rem;"><span class="semora-wordmark">SEMORA</span></div>'
+        '<div class="semora-tagline">Your Academic Life, in Sync.</div></div>',
+        unsafe_allow_html=True)
+    st.write("")
+
+    with st.status("Setting things up — hang tight…", expanded=True) as status:
+        st.write("👋 Saying hello and checking your feedback window…")
+        processGreeting()
+        st.write("📚 Fetching your attendance…")
+        processAttendance()
+        status.update(label="You're in! Opening SEMORA…", state="complete")
+
     st.session_state.page = "dashboard"
     st.rerun()
     

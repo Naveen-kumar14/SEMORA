@@ -1,103 +1,71 @@
-# autoTracc
+# SEMORA
 
-autoTracc is an interactive Streamlit dashboard for students of PSG College of Technology to view advanced insights into attendance, CGPA, exam schedule, internal marks, and to autofill periodic feedback forms from the college portals.
+**Your Academic Life, in Sync.**
+
+SEMORA (Midnight Aurora edition) is an intelligent academic companion for PSG College of Technology students: attendance intelligence with a smart bunk calculator, GPA/CGPA analytics, weak-subject detection, a persistent achievement system, examination tracking with timetable-change announcements, and one-click feedback autofill — wrapped in a premium Liquid Glass interface.
 
 Live app: https://autotracc.streamlit.app
 
-## What It Does
+## What it does
 
-- Login using Studzone credentials from inside the app.
-- Fetch and display attendance data with three modes:
-  - Physical attendance and leave calculation.
-  - Regular Exemption based leave calculation.
-  - Medical Exemption based leave calculation.
-- Show semester-wise GPA and CGPA
-- Provide a target CGPA simulator using editable expected grades for current semester courses.
-- Consolidated display of Continuous Assessment Test timetable
-- Show internal marks and required end-semester score:
-  - Required score to pass.
-  - Required score to hit a custom target.
-  - Display `/60` CA marks directly for project and lab semesters.
-- Provide a one-click feedback autofill flow for Intermediate and End-Semester forms.
+- **Login** with Studzone credentials (never stored) and real-time fetch of your academic data.
+- **Attendance Intelligence** — subject-wise eligibility, safe bunks, recovery classes, SAFE/CAUTION/CRITICAL status, historical trends and a what-if simulator, all computed from actual class counts.
+- **GPA & CGPA Analytics** — semester progression charts and a target CGPA simulator using editable expected grades.
 
-## How It Works
+- **Achievements** — 17 badges across Attendance, Academic, GPA/CGPA and Special categories with rarity tiers, progress tracking, pinned favourites and persistent unlocks.
+- **Examination Centre & Announcements** — CAT/semester timetables and seating; new or changed timetables (content-hash compared) become persistent announcements with unread tracking. Checks run on sign-in and every 15 minutes while the app is open.
+- **Feedback Automation** — one-click Intermediate and End-Semester feedback autofill.
 
-- User login credentials are obtained at index page and are validated through responses from POST requests to the portal
-- Once validated, data is fetched from specified PSG eCampus portal client-side routes and scraping the frontend pages with requests + BeautifulSoup.
-- The raw HTML is processed into data structures and desired information is extracted.
-- Streamlit is then used to display this information in an interactive UI.
-- Most computed values are stored in session state and rendered via Streamlit API.
+## Privacy & storage
 
+SEMORA never stores your Studzone password. On your own machine it keeps a local SQLite database (`data/semora.db`, git-ignored) keyed by a **hashed** roll number, containing only: achievement unlocks/pins, announcement history + read states, daily attendance/GPA snapshots, and your preferences (sound, haptics, animations, theme, attendance threshold). You can delete all of it anytime in **Profile & Settings → Delete all my stored SEMORA history**.
 
-## Tech Stack
+> Deployment note: SQLite needs a persistent writable filesystem. On Streamlit Community Cloud the filesystem is ephemeral, so the local DB resets on redeploy/restart there. Cross-device/cloud persistence requires an external database — the storage layer (`src/storage.py`) is an abstraction built to swap one in without rewriting app logic. Background timetable monitoring while the app is closed likewise requires an external scheduler; SEMORA does not fake it.
 
-- Python 3.11
-- Streamlit
-- requests
-- BeautifulSoup4 + lxml
-- pandas
+## Local setup
 
-## Project Structure
-
-- app.py: Entry point and page routing.
-- pages/loginPage.py: Login form, demo trigger, and session initialization.
-- pages/processingPage.py: Data fetching and preprocessing.
-- pages/dashBoardPage.py: Main dashboard tabs and footer.
-- src/pagerequests.py: Portal login/session + greeting helpers.
-- src/attendance.py: Attendance parsing and leave calculations.
-- src/cgpa.py: Course parsing and GPA/CGPA computation.
-- src/exams.py: Exam schedule parsing.
-- src/internals.py: Internal marks and target score calculations.
-- src/feedback.py: Feedback form automation.
-- src/tabs/: UI logic for each dashboard tab.
-
-## Local Setup
-
-#### 1. Clone and enter the project
+Requires **Python 3.11–3.12** (the pinned `pandas==2.2.3` has no wheels for Python 3.13+).
 
 ```bash
 git clone https://github.com/varun4sid/autoTracc.git
 cd autoTracc
-```
-
-#### 2. Create and activate virtual environment
-
-```bash
 python -m venv .venv
-source .venv/bin/activate
-```
-
-#### 3. Install Python dependencies
-
-```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-#### 4. Run Streamlit app
-
-```bash
 streamlit run app.py
 ```
 
-Open the local URL shown in terminal (usually http://localhost:8501).
+Open the local URL shown in the terminal (usually http://localhost:8501).
 
+Optional environment variables:
+- `SEMORA_DB_PATH` — custom SQLite location (default `data/semora.db`)
+- `SEMORA_KEY_SALT` — extra salt for the student-key hash (or set it in `.streamlit/secrets.toml`)
 
-## Privacy
+## How it works
 
-- Credentials are used only to create authenticated sessions against official Studzone portals.
-- Data is fetched and processed in memory during the active Streamlit session.
-- This repository does not implement persistent storage for user credentials or fetched academic data.
+Credentials are validated against the official Studzone portals, academic pages are fetched and parsed with `requests` + BeautifulSoup, computations run in `src/` (untouched, verified business logic), and SEMORA's intelligence layer (`src/intelligence.py`, `src/history.py`, `src/achievements.py`, `src/monitor.py`) derives trends, badges and recommendations from verified data only. Persistence lives behind `src/storage.py` (SQLite via `src/database.py`); if the database is unavailable the app gracefully falls back to session-only mode.
+
+## Project structure
+
+- `app.py` — entry point, theming, routing
+- `pages/` — login, processing, dashboard shell (sidebar navigation)
+- `src/tabs/` — the nine SEMORA sections
+- `src/attendance.py`, `src/cgpa.py`, `src/exams.py`, `src/internals.py`, `src/feedback.py`, `src/pagerequests.py` — Studzone scraping & calculations (preserved)
+- `src/intelligence.py` — smart bunk, subject scores, recommendations
+- `src/history.py` — snapshots, trends, comeback detection
+- `src/achievements.py` — 17-badge rules engine
+- `src/monitor.py` + `src/announcements.py` — timetable change detection
+- `src/storage.py` + `src/database.py` — SQLite persistence abstraction
+- `src/sensory.py` — sound/haptics effects
+- `src/ui/` + `assets/app.css` — Liquid Glass design system
+- `tests/` — unit + mocked-portal regression tests (`python -m unittest discover -s tests -v`)
 
 ## Limitations
 
-- Depends on PSG portal availability and HTML structure.
-- Scraping-based extraction may break when portal markup changes.
-- Some tabs may show warnings when source data is temporarily unavailable.
+- Depends on PSG portal availability and HTML structure; scraping may break when portal markup changes.
+- CAT Crusher and similar badges requiring CAT-level marks stay locked until the portal exposes that granularity — combined CA marks are never misrepresented as CAT scores.
+- Sound requires a prior browser gesture (autoplay policy); vibration works only on supported Android browsers. iOS/desktop support is limited — effects no-op silently there.
 
-# Acknowledgements
+## Acknowledgements & contributing
 
-Thanks to Streamlit's [Community Cloud](https://streamlit.io/cloud), this app can be hosted in the Web for FREE!
-
-## Contributing
-
-Issues and feature ideas are welcome via GitHub discussions and pull requests.
+Thanks to Streamlit's Community Cloud for free hosting. Issues and ideas are welcome via GitHub discussions and pull requests.

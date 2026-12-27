@@ -3,18 +3,29 @@ from src.pagerequests import getStudzoneModern
 
 
 def loginPage():
-    st.markdown("""<div>
-            <h1 style = 'text-align:center;'>autoTracc</h1>
-            <p style = 'opacity:0.7; text-align:center;'>Enter your studzone details</p>
+    st.markdown("""<div style="margin-top:4vh;">
+            <h1 class="semora-login-title"><span class="semora-wordmark">SEMORA</span></h1>
+            <p class="semora-login-sub">Your Academic Life, in Sync.<br>
+            <span class="semora-caption">Sign in with your Studzone details to meet your academic companion.</span></p>
             </div>""", unsafe_allow_html=True)
-    
-    form_widget = st.form(key="login_form", width=375)
+
+    _, center, _ = st.columns([1, 1.15, 1])
+    with center:
+        _loginCard()
+
+
+def _loginCard():
+    _loginForm()
+
+
+def _loginForm():
+    form_widget = st.form(key="login_form")
     with form_widget:
 
-        st.session_state.rollno   = st.text_input("RollNo:")
-        st.session_state.password = st.text_input("Password:" ,type="password")
+        st.session_state.rollno   = st.text_input("RollNo:", placeholder="e.g. 23CS001", help="Your Studzone roll number")
+        st.session_state.password = st.text_input("Password:", type="password", placeholder="Your Studzone password")
 
-        submit_button = st.form_submit_button()
+        submit_button = st.form_submit_button("Login to SEMORA 🚀", type="primary", use_container_width=True)
 
         if submit_button:
             #Check if all details are entered
@@ -26,7 +37,10 @@ def loginPage():
                 st.session_state.rollno = st.session_state.rollno.strip().upper()
 
                 try:
-                    st.session_state.studzone1_session = getStudzoneModern(st.session_state.rollno,st.session_state.password)
+                    with st.spinner("Authenticating with Studzone…"):
+                        st.session_state.studzone1_session = getStudzoneModern(st.session_state.rollno, st.session_state.password)
+                    import uuid
+                    st.session_state["sensory_pending"] = ("login", f"login-{uuid.uuid4().hex[:12]}")
                     st.session_state.page = "processing"
                     st.rerun()
                 except Exception as e:
@@ -40,17 +54,9 @@ def loginPage():
    
 def displayLoginNote():
     st.markdown(
-    """
-        <div>
-            <link rel="stylesheet" 
-            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=encrypted"/>
-            <p style = 'text-align:center;opacity:0.7;display:flex;align-items:center;justify-content:center;'>
-                    <span class="material-symbols-outlined">encrypted</span>
-                    <span>Your credentials and data are not stored!</span>
-            </p>
-        </div>
-    """,
-    unsafe_allow_html=True)
+        '<p class="semora-caption" style="text-align:center;">🔒 Your credentials and data are not stored. '
+        'SEMORA fetches them live from Studzone, just for this session.</p>',
+        unsafe_allow_html=True)
     
     
 def displayDemoButton():
@@ -63,7 +69,10 @@ def displayDemoButton():
         if demo_button:
             st.session_state.rollno = st.secrets["DEMO_ROLL"].upper()
             st.session_state.password = st.secrets["DEMO_PASSWORD"]
-            st.session_state.studzone1_session = getStudzoneModern(st.session_state.rollno,st.session_state.password)
+            with st.spinner("Authenticating with Studzone…"):
+                st.session_state.studzone1_session = getStudzoneModern(st.session_state.rollno, st.session_state.password)
+            import uuid
+            st.session_state["sensory_pending"] = ("login", f"login-{uuid.uuid4().hex[:12]}")
             st.session_state.page = "processing"
             st.rerun()
         
@@ -105,7 +114,16 @@ def initializeSessionState():
         "is_cat_schedule_processed": False,
         "is_sem_schedule_processed": False,
         "is_internals_processed": False,
-        "is_feedback_processed": False
+        "is_feedback_processed": False,
+        # SEMORA additions (additive only — existing keys unchanged)
+        "dashboard_section": "Dashboard",
+        "announcements": [],
+        "announcement_read_ids": [],
+        "announcements_probed": False,
+        "achievement_unlock_dates": {},
+        "achievement_celebrated": [],
+        "favourite_badges": [],
+        "updated_date": "N/A"
     }
 
     for key, value in defaults.items():

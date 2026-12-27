@@ -1,3 +1,10 @@
+[theme]
+primaryColor = "#8B5CF6"
+backgroundColor = "#080D1A"
+secondaryBackgroundColor = "#10182B"
+textColor = "#F8FAFC"
+font = "sans serif"
+
 [client]
 showSidebarNavigation = false
 showErrorDetails = "stacktrace"

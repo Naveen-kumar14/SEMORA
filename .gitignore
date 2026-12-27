@@ -1,9 +1,23 @@
-__pycache__
-.venv
-.vscode
+__pycache__/
+.venv/
+.vscode/
+.pytest_cache/
 secrets.toml
+.streamlit/secrets.toml
 migration.md
+data/
+*.db
+*.db-wal
+*.db-shm
 
 backend/*
 
 .agents
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+test-results/
+playwright-report/
